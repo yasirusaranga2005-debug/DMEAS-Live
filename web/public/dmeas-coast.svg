@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 238" fill="none">
+  <title>Coastline with a signal tower</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#ffffff"/><stop offset=".4" stop-color="#e1f0f8"/><stop offset="1" stop-color="#fffdf6"/></linearGradient>
+    <linearGradient id="edge"><stop stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></linearGradient>
+    <g id="house"><path fill="#f6f6ed" d="M1 10h31v16H1z"/><path d="m0 11 8-9h18l8 9" fill="#637f93"/><path fill="#b6c9d2" d="M6 15h5v5H6zm14 0h6v11h-6z"/></g>
+    <g id="palm" stroke="#316670" stroke-linecap="round"><path d="M1 62Q-4 26 6 1" stroke-width="4"/><path d="M6 1Q-12-21-28 4Q-12-5 6 1Q-15-6-16 21Q-8 4 6 1Q14-21 34-6Q15-7 6 1Q35-1 29 21Q22 7 6 1Q10-24-6-25Q-1-12 6 1Z" fill="#316670"/></g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H440V238H0z"/>
+  <circle cx="193" cy="82" r="32" fill="#f6cb72"/>
+  <g fill="#fff" opacity=".92"><path d="M37 86h118q-1-12-26-10c-4-19-40-20-44 0q-23-6-26 5zM252 39h75q-4-9-16-7-13-21-32 1-15-4-27 6M366 97h77V78q-16-1-22 12-11-6-21 2z"/></g>
+  <path d="m0 145 61-33 25 5 37-18 44 23 41-16 35 11 52-11 55 29 90-16v61H0" fill="#c0dbea"/>
+  <path d="m0 151 59-9 77-19 36 4 49 13 50-18 19 1 48-23 57-19 45 25v74H0" fill="#8db5c7"/>
+  <path d="M0 170q39-24 79-16 87-31 174-6 50-42 147-38l40-9v65H0" fill="#6393a7"/>
+  <g><use href="#house" x="153" y="135"/><use href="#house" x="194" y="138"/><use href="#house" x="246" y="129"/><use href="#house" x="346" y="122"/><use href="#house" x="386" y="128"/></g>
+  <path d="M0 157H440V238H0z" fill="#b6dae6"/>
+  <path d="M0 163h164m-76 12h33m39-8h42m-84 24h82m36-23h15m-19 18h39m-210 22h42m73 9h90m-54-12h35m-92-1h25" stroke="#f6fbfa" stroke-linecap="round" stroke-width="3"/>
+  <path fill="#edddb9" d="M440 131q-129 22-179 17l-53 14q125 7 120 22-4 8-29 17l-40 16-35 21h216z"/>
+  <path fill="#3c7381" d="M440 127q-47-13-71 14-68-9-130 17 109 2 107 26-3 19-56 38l-35 16h185z"/>
+  <g stroke="#234c68" stroke-linejoin="round" stroke-linecap="round"><path d="m289 153 19-91 18 91m-32-22 26-21h-22l24 21h-28l31 22h-36l33-22m-20-38h12m-13 0 10-12h-7l10 12-16 17m3-17 18 17m-11-30v-19" stroke-width="2.5"/>
+  <path d="M293 47q-11 12 0 24m30-24q11 12 0 24m-37-32q-18 20 0 40m44-40q18 20 0 40" stroke-width="3"/>
+  <circle cx="308" cy="59" r="6" fill="#f6bb46" stroke-width="2.5"/></g>
+  <use href="#palm" transform="translate(390 97) scale(.87)"/><use href="#palm" transform="translate(427 126) scale(.66)"/>
+  <path fill="#244e63" d="M440 157q-15-17-38-3-26-9-43 10 48 20 4 44l-68 30h145z"/>
+  <path d="M126 42q7-1 10 5 3-8 11-8m68 10q5-1 7 3 3-6 9-6" stroke="#5e8699" stroke-linecap="round" stroke-width="2"/>
+  <path fill="url(#edge)" d="M0 0h159v238H0z"/>
+</svg>

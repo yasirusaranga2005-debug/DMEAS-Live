@@ -60,7 +60,7 @@ class CivilianRegistrationController extends Controller
 
         // Create the civilian account
         try {
-            $role->users()->create([
+            $user = $role->users()->create([
                 'name' => $data['name'],
                 'email' => $data['email'],
                 'phone' => $data['phone'] ?? null,
@@ -73,7 +73,9 @@ class CivilianRegistrationController extends Controller
                 'email' => 'This email is already registered.',
             ]);
         }
-
+        \Illuminate\Support\defer(function () use ($user) {
+            event(new \Illuminate\Auth\Events\Registered($user));
+            });
         // Return success message
         return redirect()->route('register')
             ->with('civilian_registered', true);

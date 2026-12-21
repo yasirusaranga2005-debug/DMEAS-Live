@@ -196,9 +196,10 @@
 
     </style>
 
+    <link rel="stylesheet" href="{{ asset('dmeas-ui.css') }}">
 </head>
 
-<body>
+<body class="dm-ui dm-guest">
 
     <main>
 
@@ -248,10 +249,13 @@
 
                 <h1>Account created</h1>
 
-                <p>Your civilian account is ready.</p>
+                <p>
+                    Your account has been created successfully.
+                     Please check your email to verify your account.
+                </p>
 
-                <a href="{{ route('register') }}">
-                    Back to registration
+                <a href="{{ route('login') }}">
+                    Sign in
                 </a>
 
             @else
@@ -383,6 +387,13 @@
                     </button>
 
                 </form>
+                <p>
+                    Already registered?
+
+                <a href="{{ route('login') }}">
+                     Sign in
+                    </a>
+                </p>
 
                 <script>
 
