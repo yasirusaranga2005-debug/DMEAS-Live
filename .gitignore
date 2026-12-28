@@ -29,3 +29,8 @@ Homestead.json
 .env.production
 .phpactor.json
 auth.json
+
+# Deployment secrets and generated OSRM map data
+deploy/.env
+deploy/osrm-data/
+

@@ -199,7 +199,14 @@
 </head>
 
 @php
-    $dmSigned = request()->routeIs('dashboard', 'reports.create', 'my-reports.index') && request()->user();
+            $dmSigned = request()->routeIs(
+            'dashboard',
+            'reports.create',
+            'my-reports.index',
+            'officer.reviews.*',
+            'routing.*',
+            'alerts.*'
+            ) && request()->user();
 @endphp
 <body class="dm-ui {{ $dmSigned ? 'dm-work' : 'dm-guest' }}">
 
