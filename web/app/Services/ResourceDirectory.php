@@ -47,17 +47,29 @@ final class ResourceDirectory
         return $points;
     }
 
+    public static function serviceLabel(object $row): ?string
+    {
+        if ($row->kind !== 'Response unit') return null;
+        if (preg_match('/\bpolice\b/iu', $row->name)) return 'Police';
+        if (preg_match('/\bfire\b/iu', $row->name)) return 'Fire & rescue';
+        return null;
+    }
+
     public static function visible(): array
     {
         return self::latest()->where('r.active',true)->where('d.active',true)
             ->orderBy('r.name')->orderBy('r.resource_key')
             ->get(['r.resource_key','r.name','r.kind','r.description','r.latitude','r.longitude',
                 'd.name as district','r.reviewed_at','r.approved','r.route_name','r.route_points'])
+            ->reject(static fn ($r) => !DirectoryPlaces::examples() && DirectoryPlaces::sample($r))
+            ->values()
             ->map(static function ($r) {
                 $lat = (float)$r->latitude;
                 $lng = (float)$r->longitude;
                 $points = $r->approved && $r->route_name ? self::points($r->route_points,$lat,$lng) : null;
+                $service = self::serviceLabel($r);
                 return [
+                    ...($service ? ['service'=>$service] : []),
                     'key'=>$r->resource_key, 'name'=>$r->name, 'kind'=>$r->kind, 'district'=>$r->district,
                     'info'=>$r->description, 'lat'=>$lat, 'lng'=>$lng, 'reviewed'=>self::localTime($r->reviewed_at),
                     'route'=>$points ? ['name'=>$r->route_name, 'points'=>$points] : null,
@@ -112,7 +124,7 @@ final class ResourceDirectory
 
     public static function demo(int $actor): bool
     {
-        abort_unless(app()->environment('local','testing'),404);
+        abort_unless(DirectoryPlaces::examples(),404);
         try {
             return DB::transaction(function () use ($actor) {
                 self::adminLock($actor);

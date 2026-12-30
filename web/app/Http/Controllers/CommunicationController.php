@@ -124,6 +124,7 @@ class CommunicationController extends Controller
             DB::table('communication_receipts')->where('user_id',$id)->whereIn('post_id',$allowed)
                 ->whereNull('read_at')->update(['read_at'=>now('UTC')->format('Y-m-d H:i:s.u')]);
         },3);
+        \App\Services\LiveUpdates::after('messageRead', (int)$id);
         return response()->json(['read'=>true],200,self::HEADERS);
     }
 }

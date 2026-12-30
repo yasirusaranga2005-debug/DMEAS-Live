@@ -37,7 +37,7 @@
                 <p id="la-expiry">{{ $until ? 'Matching until '.$until.'.' : 'Choose a point to receive new alerts here.' }}</p>
                 <details id="la-editor" @if($errors->any()) open @endif>
                     <summary id="la-change">{{ $until ? 'Change location' : 'Set location' }}</summary>
-                    <p>Use a point for this demo. Your location is checked once when you request it.</p>
+                    <p>Choose a point or request a one-time GPS reading.</p>
                     <div class="la-row la-actions">
                         <button type="button" class="la-light" id="la-gps">Use GPS</button>
                         <button type="button" class="la-light" id="la-open">Pick on map</button>

@@ -213,7 +213,7 @@
         }
         el('range').textContent=j.point ? distance(offset(j).d)+' · straight line' : '';
         el('fix').textContent=position(j)+(j.point?' · Received '+j.point.at+' · '+j.point.lat.toFixed(6)+', '+
-            j.point.lng.toFixed(6)+(j.point.accuracy===null?' · Simulation':' · Reported accuracy '+j.point.accuracy+' m'):'');
+            j.point.lng.toFixed(6)+(j.point.accuracy===null?' · Test point':' · Reported accuracy '+j.point.accuracy+' m'):'');
     }
     function render(fit=false,force=false) {
         const j=chosen();
@@ -403,7 +403,7 @@
                     if(session!==run) return;
                     if(!ok || !auto) {halt();controls();return;}
                     run.next=setTimeout(()=>update(false),10000);
-                } catch {stopLocal('Device location unavailable. Check permission and signal, or use a local demo point.');}
+                } catch {stopLocal('Device location unavailable. Check location permission and signal, then try again.');}
             }
             update(true);
         }
@@ -428,6 +428,7 @@
     window.addEventListener('offline',()=>{
         if(!ended) {++serial;reading=false;fail('Connection lost. Collection stopped and positions hidden. The last shared point expires within 90 seconds.');}
     });
+    window.addEventListener('dmeas:tracking', () => check());
     window.addEventListener('online',check);
     el('retry').onclick=check;
     timer=setInterval(check,5000);

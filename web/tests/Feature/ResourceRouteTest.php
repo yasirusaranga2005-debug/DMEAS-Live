@@ -141,7 +141,7 @@ class ResourceRouteTest extends TestCase
         $this->submit()->assertCreated();
         $feed = $this->actingAs($this->reporter)->getJson(self::FEED)->assertOk();
         $page = $this->get('/emergency-resources')->assertOk()->assertSee('Calculate preview')
-            ->assertSee($feed->json('routeRevision'))->assertSee('Training only');
+            ->assertSee($feed->json('routeRevision'))->assertSee('No live road data')->assertSee('not an approved evacuation route');
         $before = DB::table('resource_versions')->count();
         $r = $this->plan($this->input())->assertOk()->assertJsonPath('points.0', [5.969,80.539])
             ->assertJsonPath('mode','drill')->assertDontSee('Water across')->assertDontSee('5.949139');

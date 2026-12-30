@@ -128,6 +128,7 @@
     }
 
     document.addEventListener('visibilitychange', check);
+    window.addEventListener('dmeas:alerts', () => check());
     window.addEventListener('online', check);
     window.addEventListener('pageshow', e => { if (e.persisted) check(); });
     check();

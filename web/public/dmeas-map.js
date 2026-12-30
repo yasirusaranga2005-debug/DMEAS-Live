@@ -57,9 +57,9 @@
             selected = message ? null : visible[0]?.reference || null;
         }
         el('precision').textContent = (data.exact
-            ? 'Local demo · Confirmed centres and radii match alert targeting. '
+            ? 'The centre and radius match alert targeting. '
             : 'Approximate centres · Radii are confirmed. Alert matching uses the original centre. ') +
-            'For coursework only. Do not use this map to decide whether you are safe.';
+            'The map cannot confirm safety. Follow official local guidance.';
         const active = document.activeElement?.dataset?.ref;
         const scroll = list.scrollTop;
         const fragment = document.createDocumentFragment();
@@ -283,6 +283,7 @@
         }
     }
     document.addEventListener('visibilitychange',check);
+    window.addEventListener('dmeas:areas', () => check());
     window.addEventListener('online',check);
     window.addEventListener('offline',() => { if (!ended) stale('Offline. Showing the last available list.'); });
     window.addEventListener('pageshow',e => { if (e.persisted) check(); });

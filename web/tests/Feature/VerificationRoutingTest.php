@@ -80,7 +80,7 @@ class VerificationRoutingTest extends TestCase
     public function test_officer_reviews_suggestion_without_saving_a_decision(): void
     {
         $this->actingAs($this->officer)->get(self::QUEUE)->assertOk()
-            ->assertSee('Use suggested radius')->assertSee('Demo values only');
+            ->assertSee('Use suggested radius')->assertSee('Suggested radius only')->assertDontSee('Demo values only.');
         $this->assertDatabaseCount('verified_zones', 0);
         $this->assertDatabaseCount('referrals', 0);
     }

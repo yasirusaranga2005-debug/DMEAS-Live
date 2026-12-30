@@ -263,6 +263,7 @@
     }
     timer=setInterval(()=>check(),5000);
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)check(true);});
+    window.addEventListener('dmeas:messages', () => check());
     window.addEventListener('online',()=>check(true));
     window.addEventListener('offline',()=>offline('Offline. Reconnect to send or update messages.'));
     window.addEventListener('pageshow',e=>{if(e.persisted) check(true);});

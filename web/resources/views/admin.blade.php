@@ -401,6 +401,7 @@
             }
         }
     }
+    window.addEventListener('dmeas:staff', () => check());
     document.addEventListener('visibilitychange', check);
     window.addEventListener('pageshow', event => { if (event.persisted) check(); });
     check();

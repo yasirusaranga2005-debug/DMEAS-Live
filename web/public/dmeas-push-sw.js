@@ -3,7 +3,7 @@ self.addEventListener('push', event => {
     let test=false;
     try { test=event.data?.json()?.kind==='test'; } catch {}
     event.waitUntil(self.registration.showNotification(test?'DMEAS · Test notification':'DMEAS · Local alerts',{
-        body:test?'Coursework test only. No action required.':'Coursework simulation. Open Local alerts to see the latest update.',
+        body:test?'Test notification. No action required.':'Open Local alerts to review an update.',
         tag:test?'dmeas-test':'dmeas-updates',
         renotify:false
     }));

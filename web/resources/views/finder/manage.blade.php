@@ -7,11 +7,13 @@
         <div><h1>Manage resources</h1><p>Review each destination and its evacuation route before publishing.</p></div>
         <a class="rf-link" href="{{ route('routing.resources') }}">View resource finder →</a>
     </div>
-    <p class="rf-warn">Coursework simulation only. Use fictional locations and public descriptions. Published details are visible to all verified roles.</p>
+    <link rel="stylesheet" href="{{ asset('dmeas-directory.css') }}">
+    <p class="fp-note">Check the destination and its public details before publishing. Sample entries stay hidden from the public directory when sample resources are off.</p>
     @if(session('notice'))<p class="rf-success" role="status">{{ session('notice') }}</p>@endif
     @if($errors->any())
         <div role="alert">@foreach($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>
     @endif
+    @include('finder.places')
     <div class="rf-grid">
         <div class="rf-box">
             <div class="rf-row rf-pad">
@@ -30,7 +32,7 @@
                    href="{{ route('routing.resources.manage',['edit'=>$item->resource_key]) }}#rf-edit">
                     <b>{{ $item->name }}</b>
                     <small>{{ $item->kind }} · {{ $item->district }} · v{{ $item->revision }}</small>
-                    <small>{{ !$item->active || !$item->enabled ? 'Hidden' : 'Active' }} · {{ $item->approved ? 'Approved route' : ($item->route_points ? 'Draft route' : 'No route') }}</small>
+                    <small>{{ !$local && \App\Services\DirectoryPlaces::sample($item) ? 'Hidden sample' : (!$item->active || !$item->enabled ? 'Hidden' : 'Active') }} · {{ $item->approved ? 'Approved route' : ($item->route_points ? 'Draft route' : 'No route') }}</small>
                 </a>
             @empty
                 <p class="rf-pad">No resources yet. Add a destination to begin.</p>
@@ -88,7 +90,7 @@
                     <label for="rf-points">Route points</label>
                     <textarea rows="4" id="rf-points" name="route_points" maxlength="2400" placeholder="Latitude, longitude">{{ $value('route_points') }}</textarea>
                     <label class="rf-tick" for="rf-approve"><input type="checkbox" id="rf-approve" name="approve" value="1">
-                        I reviewed this demo route and approve it for display.</label>
+                        I checked this route and approve it for display.</label>
                     <small>Saving without approval hides the route immediately on the server. Reapprove it after every edit. Leave both route fields blank to remove it from this version.</small>
                 </div>
                 <button type="submit">Save version</button>

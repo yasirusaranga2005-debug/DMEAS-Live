@@ -2,26 +2,28 @@
 @section('title', 'Emergency resources')
 @section('content')
 <link rel="stylesheet" href="{{ asset('dmeas-finder.css').'?v=48' }}">
+<link rel="stylesheet" href="{{ asset('dmeas-leaflet-1.9.4.css') }}">
+<link rel="stylesheet" href="{{ asset('dmeas-nearby.css').'?v=1' }}">
 <div class="rf" id="rf" data-feed="{{ route('routing.resources.updates', ['areas' => 1]) }}" data-admin="{{ $admin ? 'yes' : 'no' }}"
      data-map-url="{{ route('routing.map') }}" data-zones="{{ json_encode($zones, JSON_THROW_ON_ERROR) }}"
      data-exact="{{ $exact ? 'yes' : 'no' }}" data-items="{{ json_encode($items,JSON_THROW_ON_ERROR) }}">
     <div class="rf-head">
         <div>
             <h1>Emergency resources</h1>
-            <p>Explore shelters, hospitals, response units and supply points.</p>
+            <p>Choose a starting point and a service, then select a place on the map or list.</p>
         </div>
         @if($admin)<a class="rf-link" href="{{ route('routing.resources.manage') }}">Manage resources →</a>@endif
         <small id="rf-sync" hidden></small>
     </div>
-    <p class="rf-warn"><b>Training data only.</b> Locations and routes are fictional. Do not use them for real travel or emergencies.</p>
+    <link rel="stylesheet" href="{{ asset('dmeas-directory.css') }}">
     <div id="rf-warning" role="alert" hidden></div>
     <div id="rf-basic" class="rf-box rf-pad">
         <p>Enable JavaScript for filters and maps. Reload to check for changes.</p>
         @forelse($items as $item)
             <h2>{{ $item['name'] }}</h2>
-            <p>{{ $item['district'] }} · {{ $item['kind'] }} · {{ $item['info'] }}</p>
+            <p>{{ $item['district'] }} · {{ $item['service'] ?? $item['kind'] }} · {{ $item['info'] }}</p>
             @if($item['affected'])<p class="rf-risk">Inside a mapped area · {{ implode(' · ', $item['affected']) }}</p>@endif
-            @if($item['held'])<p>Demo route withheld for area review.</p>@endif
+            @if($item['held'])<p>Route withheld for area review.</p>@endif
             <small>@unless($item['held']){{ $item['route']['name'] ?? 'No approved evacuation route' }} · @endunless Reviewed {{ $item['reviewed'] }} (Sri Lanka)</small>
         @empty
             <p>No active resources.</p>
@@ -29,50 +31,68 @@
     </div>
     <div id="rf-body" hidden>
         <div id="rf-area" class="rf-box" hidden>
-            <div class="rf-context">
-                <div class="rf-context-top">
-                    <label for="rf-zone">Incident focus</label>
-                    <span id="rf-zone-count"></span>
-                </div>
-                <select id="rf-zone"></select>
-                <div id="rf-area-info"></div>
-            </div>
-            <div class="rf-screen">
-                <div class="rf-row">
-                    <strong id="rf-breakdown"></strong>
-                    <label class="rf-only" for="rf-only"><input id="rf-only" type="checkbox"> Outside areas only</label>
-                </div>
-                <div id="rf-nearby">
-                    <button type="button" class="rf-alt" id="rf-shelter">Nearest shelter</button>
-                    <button type="button" class="rf-alt" id="rf-hospital">Nearest hospital</button>
-                </div>
-                <small id="rf-source"></small>
-            </div>
-            <div id="rf-caution" role="status"></div>
+            <label for="rf-zone">Incident</label>
+            <select id="rf-zone"></select>
+            <div id="rf-area-info"></div>
+            <span id="rf-zone-count"></span>
         </div>
-        <div class="rf-tools">
-            <label for="rf-search">Find a resource<input id="rf-search" type="search" placeholder="Name or district" maxlength="100"></label>
-            <label for="rf-district">District<select id="rf-district"></select></label>
-            <label for="rf-kind">Resource type<select id="rf-kind">
-                <option value="">All types</option>
-                @foreach($types as $type)<option>{{ $type }}</option>@endforeach
-            </select></label>
-            <button id="rf-clear" class="rf-alt">Clear filters</button>
-        </div>
-        <details class="rf-box rf-place" id="rf-place">
-            <summary id="rf-summary">Find nearest · choose a starting point</summary>
-            <p>Distances are straight lines to each destination. Sorting uses this tab only. Local road previews require separate consent. No saved alert location or GPS is used.</p>
-            <div class="rf-actions">
-                <label for="rf-lat">Latitude<input id="rf-lat" type="number" min="-85" max="85" step="0.000001" required autocomplete="off"></label>
-                <label for="rf-lng">Longitude<input id="rf-lng" type="number" min="-180" max="180" step="0.000001" required autocomplete="off"></label>
-                <button id="rf-nearest">Sort by distance</button>
-                @if($local)<button id="rf-demo" class="rf-alt">Use demo point</button>@endif
-                <button id="rf-pick" class="rf-alt" aria-pressed="false">Pick on map</button>
-                <button id="rf-remove" class="rf-alt">Clear point</button>
+        <div class="rf-box nf-steps">
+            <div class="nf-start">
+                <h2><span class="nf-number">1</span> Where are you starting?</h2>
+                <div class="nf-controls">
+                    <button id="rf-locate" type="button" aria-describedby="rf-gps-hint">
+                        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="2" fill="none"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M12 0v4m0 16v4M0 12h4m16 0h4"/></svg>
+                        <span id="rf-locate-label">Use my location</span>
+                    </button>
+                    <button id="rf-pick" type="button" class="rf-alt" aria-pressed="false">Pick on map</button>
+                    <button id="rf-remove" type="button" class="nf-text" hidden>Clear</button>
+                </div>
+                <small id="rf-gps-hint">One check, with permission. Map tiles share the visible area with OpenStreetMap.</small>
+                <div id="rf-geo" role="status" hidden></div>
+                <details id="rf-place">
+                    <summary id="rf-summary">Enter coordinates</summary>
+                    <div class="rf-actions">
+                        <label for="rf-lat">Latitude<input id="rf-lat" type="number" min="-85" max="85" step="0.000001" required autocomplete="off"></label>
+                        <label for="rf-lng">Longitude<input id="rf-lng" type="number" min="-180" max="180" step="0.000001" required autocomplete="off"></label>
+                        <button id="rf-nearest" type="button">Use point</button>
+                        @if($local)<button id="rf-demo" type="button" class="rf-alt">Use demo point</button>@endif
+                    </div>
+                </details>
             </div>
-            <small>Opening the map shares tile requests for the displayed area with OpenStreetMap. Leaflet loads from jsDelivr.</small>
-        </details>
+            <div class="nf-service">
+                <h2><span class="nf-number">2</span> What do you need?</h2>
+                <div id="rf-nearby" class="nf-controls" role="group" aria-label="Choose a service">
+                    <button type="button" class="rf-alt" id="rf-hospital" aria-pressed="false">Nearest hospital</button>
+                    <button type="button" class="rf-alt" id="rf-shelter" aria-pressed="false">Nearest shelter</button>
+                    <button type="button" class="rf-alt" id="rf-all" aria-pressed="true">All types</button>
+                </div>
+                <div class="nf-checks">
+                    <label class="rf-only" for="rf-only"><input id="rf-only" type="checkbox" autocomplete="off"> Outside areas only</label>
+                    <span id="rf-breakdown"></span>
+                </div>
+                <small id="rf-caution"></small>
+            </div>
+            <details id="rf-filters">
+                <summary>More filters <span id="rf-applied"></span></summary>
+                <div class="rf-tools">
+                    <label for="rf-search">Search by name<input id="rf-search" type="search" placeholder="Name, district or service" maxlength="100" autocomplete="off"></label>
+                    <label for="rf-district">District<select id="rf-district" autocomplete="off"></select></label>
+                    <label for="rf-kind">Resource type<select id="rf-kind" autocomplete="off">
+                        <option value="">All types</option>
+                        <option value="Police">Police</option>
+                        <option value="Fire &amp; rescue">Fire &amp; rescue</option>
+                        @foreach($types as $type)<option>{{ $type }}</option>@endforeach
+                    </select></label>
+                    <button type="button" id="rf-clear" class="rf-alt">Clear filters</button>
+                </div>
+            </details>
+        </div>
         <div id="rf-point" role="status"></div>
+        <div class="nf-result" id="rf-result-bar">
+            <h2><span class="nf-number">3</span> Choose a destination</h2>
+            <div class="nf-basis"><strong id="rf-source"></strong><span id="rf-best" aria-live="polite"></span></div>
+            <button type="button" id="rf-jump" class="rf-alt" hidden>View details ↓</button>
+        </div>
         @if($local || $roadEnabled)
         <div role="region" id="rf-planner" aria-labelledby="rf-plan-title" hidden
                  data-url="{{ route('routing.resources.suggest') }}" data-token="{{ csrf_token() }}"
@@ -80,7 +100,7 @@
                  data-road="{{ $roadEnabled ? 'yes' : 'no' }}">
             <div class="rf-row">
                 <h3 id="rf-plan-title"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#16589a" stroke-width="2" aria-hidden="true"><circle cx="5" cy="18" r="3"/><circle cx="19" cy="6" r="3"/><path d="M8 18h9a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h9"/></svg>Route preview</h3>
-                <span class="rf-exercise">Training only</span>
+                <span class="rf-exercise">No live road data</span>
             </div>
             <p id="rf-plan-copy"></p>
             <div class="rf-plan-form">
@@ -109,43 +129,45 @@
                         <small id="rf-endpoints"></small>
                     </div>
                     <div class="rf-plan-ops">
-                        <button type="button" id="rf-view">Show on map</button>
+                        <button type="button" id="rf-view">Fit preview</button>
                         <button type="button" id="rf-dismiss" class="rf-alt">Clear preview</button>
                     </div>
                 </div>
                 <small id="rf-gaps"></small>
             </div>
-            <small id="rf-plan-limit">Unapproved exercise only. Road closures and access are unknown. Do not use for evacuation.</small>
+            <small id="rf-plan-limit">Road closures and access are unknown. This preview is not an approved evacuation route.</small>
         </div>
         @endif
         <div class="rf-grid">
-            <div class="rf-box">
+            <div class="rf-box" id="rf-options">
                 <div class="rf-row rf-pad"><h2>Resources <span id="rf-count"></span></h2><small id="rf-sort"></small></div>
                 <div id="rf-list" role="group" aria-label="Active resources"></div>
             </div>
             <div class="rf-box" id="rf-stage">
                 <div class="rf-row rf-pad">
                     <h2>Resource map</h2>
-                    <button class="rf-alt" id="rf-fit" hidden>Fit results</button>
+                    <div class="nf-maptools">
+                        <button type="button" id="rf-to-list" class="rf-alt">List ↓</button>
+                        <button type="button" class="rf-alt" id="rf-fit" hidden>Fit results</button>
+                    </div>
                 </div>
-                <div id="rf-intro">
-                    <svg width="108" height="79" viewBox="0 0 108 79" aria-hidden="true">
-                        <path d="M5 24L34 15L71 24L103 15V63L72 73L34 63L5 73Z" fill="#fff" stroke="#83acbd" stroke-width="2"/>
-                        <path d="M34 16V63M71 24V73M6 53L35 36L72 54L101 41" fill="none" stroke="#b0d5cd" stroke-width="3"/>
-                        <path d="M54 57S34 35 34 23A20 20 0 1 1 74 23C74 35 54 57 54 57" fill="#145674"/>
-                        <path d="M43 23L54 13L65 23V33H43Z" fill="#fff"/><path d="M51 33V24H57V33" fill="#edbc58"/>
-                    </svg>
-                    <button id="rf-open">Show map</button>
-                    <p>Uses Leaflet from jsDelivr and OpenStreetMap tiles. The directory also works without the map.</p>
+                <div id="rf-intro" role="status"><span id="rf-map-state">Loading map…</span>
+                    <button id="rf-open" type="button" hidden>Retry map</button>
                 </div>
-                <div id="rf-map" role="region" aria-label="Simulation map of resources, confirmed areas and demo routes" hidden></div>
+                <div id="rf-picking" hidden>Tap a starting point on the map. <button id="rf-cancel-pick" type="button" class="rf-alt">Cancel</button></div>
+                <div id="rf-map" role="region" aria-label="Map of resources, confirmed areas and routes" hidden></div>
                 <div class="rf-warn" id="rf-tiles" hidden>Some tiles failed. Use the directory. <button class="rf-alt" id="rf-retry">Retry tiles</button></div>
-                <div class="rf-legend" id="rf-legend" hidden>Numbers match the list · Gold dot = chosen point · Dashed line = demo route</div>
+                <div class="rf-legend" id="rf-legend" hidden>Numbers match the list · Gold dot = start · Dashed line = saved route</div>
                 <div id="rf-zone-key" class="rf-legend" hidden></div>
-                <div id="rf-detail" class="rf-pad" aria-live="polite"></div>
             </div>
+            <div id="rf-detail" class="rf-box rf-pad" aria-live="polite" tabindex="-1"></div>
+        </div>
+        <div class="fp-note">Pins are approximate. Confirm availability and access with the facility. This directory does not dispatch a team.
+            @if($local)<strong>Sample resources enabled.</strong>@endif
+            <small>Map tiles and selected location data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a> · ODbL. Tile requests disclose the displayed area. Route previews need separate permission.</small>
         </div>
     </div>
 </div>
-<script src="{{ asset('dmeas-finder.js').'?v=48' }}" defer></script>
+<script src="{{ asset('dmeas-leaflet-1.9.4.js') }}" defer></script>
+<script src="{{ asset('dmeas-finder.js').'?v=nearby1' }}" defer></script>
 @endsection

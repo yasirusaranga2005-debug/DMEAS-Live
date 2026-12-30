@@ -163,6 +163,7 @@
         if (document.hidden) pending?.abort();
         else update();
     });
+    window.addEventListener('dmeas:routing', () => update());
     window.addEventListener('online', update);
     window.addEventListener('pageshow', event => { if (event.persisted) update(); });
 })();

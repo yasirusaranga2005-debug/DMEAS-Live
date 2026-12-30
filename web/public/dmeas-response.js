@@ -172,6 +172,7 @@
     document.addEventListener('visibilitychange',() => {
         if (!document.hidden) refresh();
     });
+    window.addEventListener('dmeas:assignments', () => refresh());
     window.addEventListener('online',refresh);
     window.addEventListener('pagehide',() => {
         pending?.abort();

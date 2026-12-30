@@ -169,3 +169,6 @@ require __DIR__.'/catalogue.php';
 
 
 require __DIR__.'/response-tracking.php';
+
+require __DIR__.'/dmeas-live-check.php';
+require __DIR__.'/dmeas-live-summary.php';

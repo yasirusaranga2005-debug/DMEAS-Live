@@ -48,7 +48,7 @@ final class ResourceRoute
     public static function suggest(array $data): array
     {
         $demo = $data['mode'] === 'drill';
-        if ($demo ? !app()->environment('local','testing') : config('resource_routes.local_osrm') !== true) {
+        if ($demo ? !DirectoryPlaces::examples() : config('resource_routes.local_osrm') !== true) {
             return [403, ['reason'=>'disabled']];
         }
         $snapshot = ResourceAreas::snapshot();

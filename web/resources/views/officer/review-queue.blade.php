@@ -271,7 +271,7 @@
                         </div>
                         <div class="area-help" id="rq-assist">
                             <strong id="rq-proposal" role="status">Choose a confirmed severity to see a suggestion.</strong>
-                            <p class="small">Demo values only. Check the reported pin and adjust the radius if needed.</p>
+                            <p class="small">Suggested radius only. Check the reported pin and adjust the radius if needed.</p>
                             <button class="plain" type="button" id="rq-use" hidden>Use suggested radius</button>
                         </div>
                         <button class="plain" type="button" id="rq-area">Preview area on map</button>
@@ -891,6 +891,7 @@
         timer = setInterval(() => refresh(), 5000);
     }
     document.addEventListener('visibilitychange', resume);
+    window.addEventListener('dmeas:review', () => refresh());
     window.addEventListener('online', resume);
     window.addEventListener('pageshow', event => { if (event.persisted) resume(); });
     resume();

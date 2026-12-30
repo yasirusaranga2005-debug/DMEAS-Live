@@ -91,6 +91,7 @@ class OfficerDecisionController extends Controller
                     throw new \RuntimeException('The new status could not be recorded.');
                 }
 
+                \App\Services\LiveUpdates::after('decision', (int)$decision->id);
                 return $decision->decision === 'Verified'
                     ? VerificationRouting::record($report, $decision)
                     : 0;

@@ -30,6 +30,7 @@ class ResponseProgressController extends Controller
                     ->orderByDesc('sequence_no')->value('sequence_no');
                 abort_unless(ResponseProgress::next($last) === $input['progress'],409,
                     'A team member already updated this assignment. Check the latest step.');
+                \App\Services\LiveUpdates::after('progress', (int)$job->id);
                 DB::table('assignment_events')->insert([
                     'assignment_id'=>$job->id,'responder_id'=>$id,'sequence_no'=>$last+1,
                     'progress'=>$input['progress'],'recorded_at'=>now('UTC')->format('Y-m-d H:i:s.u'),
@@ -72,6 +73,7 @@ class ResponseProgressController extends Controller
                 $active = $this->progress->ongoing()->where('v.incident_id',$incident)->exists();
                 abort_unless(in_array($input['status'],ResponseProgress::options($last->status,$active),true),
                     409,'This status is unavailable. Review active teams and the latest incident status.');
+                \App\Services\LiveUpdates::after('status', (int)$verification);
                 DB::table('status_events')->insert([
                     'incident_id'=>$incident,'actor_id'=>$id,'sequence_no'=>$last->sequence_no+1,
                     'status'=>$input['status'],'recorded_at'=>now('UTC')->format('Y-m-d H:i:s.u'),

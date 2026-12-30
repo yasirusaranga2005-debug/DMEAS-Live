@@ -195,6 +195,7 @@ final class IncidentCommunication
                         'read_at'=>$uid===$actor?$now:null];
                 }
                 foreach (array_chunk($rows,150) as $chunk) DB::table('communication_receipts')->insert($chunk);
+                LiveUpdates::after('post', (int)$post);
                 return true;
             },3);
         } catch (UniqueConstraintViolationException $e) {

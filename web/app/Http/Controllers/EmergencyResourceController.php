@@ -3,13 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Services\ResourceDirectory;
+use App\Services\DirectoryPlaces;
 use App\Services\ResourceAreas;
 use App\Services\ResourceRoute;
 use App\Services\MataraDrill;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
+use App\Services\ResourceManager;
 use Illuminate\Validation\Rule;
 
 class EmergencyResourceController extends Controller
@@ -32,7 +33,7 @@ class EmergencyResourceController extends Controller
         return response()->view('finder.index', [
             'routeRevision'=>ResourceRoute::revision($snapshot),
             'roadEnabled'=>config('resource_routes.local_osrm') === true,
-            'admin'=>$role === 'admin', 'local'=>app()->environment('local','testing'),
+            'admin'=>$role === 'admin', 'local'=>DirectoryPlaces::examples(),
             'types'=>ResourceDirectory::TYPES,
         ] + $snapshot,200,self::HEADERS);
     }
@@ -94,13 +95,22 @@ class EmergencyResourceController extends Controller
             $history = DB::table('resource_versions')->where('resource_key',$key)
                 ->orderByDesc('revision')->get(['revision','active','approved','name','route_name','reviewed_at']);
         }
-        return response()->view('finder.manage', [
-            'record'=>$record,'history'=>$history,'local'=>app()->environment('local','testing'),
-            'rows'=>ResourceDirectory::latest()->orderBy('r.name')->get(['r.*','d.name as district','d.active as enabled']),
-            'key'=>$record?->resource_key ?? 'R-'.strtoupper((string)Str::ulid()),
-            'districts'=>DB::table('districts')->orderBy('name')->get(['id','name','active']),
-            'types'=>ResourceDirectory::TYPES,
-        ],200,self::HEADERS);
+        return response()->view('finder.manager',
+            ResourceManager::screen($request, $record, $history), 200, self::HEADERS);
+    }
+
+    public function deactivate(Request $request)
+    {
+        $this->access($request,true);
+        $input = Validator::make($request->post(), [
+            'resource_key'=>['required','string','regex:/^[A-Z0-9-]{1,40}$/D'],
+            'revision'=>['required','integer','between:1,2147483646'],
+            'confirmed'=>['required','accepted'],
+        ])->validate();
+        ResourceManager::deactivate((int)$request->user()->getKey(),
+            $input['resource_key'], (int)$input['revision']);
+        return to_route('routing.resources.manage')
+            ->with('notice', 'Resource deactivated. Its version history is preserved.');
     }
 
     public function save(Request $request)
@@ -123,7 +133,20 @@ class EmergencyResourceController extends Controller
         ]);
         ResourceDirectory::save((int)$request->user()->getKey(), $data);
         return to_route('routing.resources.manage',['edit'=>$data['resource_key']])
-            ->with('notice','Version saved. '.(!empty($data['approve']) ? 'Demo route approved.' : 'No route published.'));
+            ->with('notice','Version saved. '.(!empty($data['approve']) ? 'Route approved for display.' : 'No route published.'));
+    }
+
+    public function places(Request $request)
+    {
+        $this->access($request,true);
+        $input = Validator::make($request->post(), [
+            'places'=>['required','array','list','min:1','max:'.count(DirectoryPlaces::PLACES)],
+            'places.*'=>['bail','string','distinct:strict',Rule::in(array_keys(DirectoryPlaces::PLACES))],
+            'reviewed'=>['required','accepted'],
+        ], ['places.required'=>'Choose at least one facility to publish.'])->validate();
+        $count = DirectoryPlaces::publish((int)$request->user()->getKey(), $input['places']);
+        return to_route('routing.resources.manage')
+            ->with('notice', $count === 1 ? '1 facility published.' : $count.' facilities published.');
     }
 
     public function demo(Request $request)

@@ -51,6 +51,11 @@ final class ResponseTracking
                 ->whereColumn('ee.assignment_id','job.id')->whereColumn('ee.sequence_no','>','ev.sequence_no'));
     }
 
+    public function liveAssignment(int $id): ?object
+    {
+        return $this->jobs()->where('job.id', $id)->first(['job.team_id', 'job.officer_id']);
+    }
+
     private function visible(string $role, int $id): Builder
     {
         $query = $this->jobs();
@@ -75,6 +80,7 @@ final class ResponseTracking
             return null;
         }
         if (($p['assignment'] ?? null) !== (int)$row->id || ($p['sender'] ?? null) !== (int)$row->sender_id) return null;
+        if (($p['source'] ?? null) === 'demo' && !ExampleReview::tools()) return null;
         return [
             'lat'=>$p['lat'],'lng'=>$p['lng'],'source'=>$p['source'],'accuracy'=>$p['accuracy'],
             'at'=>self::local($row->observed_at),
@@ -182,7 +188,7 @@ final class ResponseTracking
                     if ($input['intent'] === 'refresh') abort_unless($fresh && $owned,409);
                     $demo = $input['source'] === 'demo';
                     if ($demo) {
-                        abort_unless(app()->environment('local','testing'),403);
+                        abort_unless(ExampleReview::tools(),403);
                         [$dy,$dx] = [[.009,-.015],[.005,-.008],[.0006,-.0008]][(int)$input['sample']];
                         $lat = (float)$job->latitude+$dy;
                         $lng = (float)$job->longitude+$dx;
@@ -205,12 +211,17 @@ final class ResponseTracking
             $table = DB::table('assignment_tracking');
             if ($row) $table->where('assignment_id',$job->id)->update($data);
             else $table->insert($data+['assignment_id'=>$job->id]);
+            LiveUpdates::after($action === 'publication' ? 'publication' : 'tracking', (int)$job->id);
         },3);
     }
 
     public static function clear(int $job, bool $complete): void
     {
         // Called inside the existing team progress and release transactions.
+        if (LiveUpdates::enabled() && DB::table('assignment_tracking')->where('assignment_id', $job)
+            ->whereNotNull('published_at')->exists()) {
+            LiveUpdates::after('withdrawn');
+        }
         $data = self::EMPTY_POST + ['publication_version'=>DB::raw('publication_version + 1')];
         if ($complete) $data += self::EMPTY_POINT + ['point_version'=>DB::raw('point_version + 1')];
         DB::table('assignment_tracking')->where('assignment_id',$job)->update($data);

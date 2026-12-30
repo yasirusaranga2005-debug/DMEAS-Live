@@ -37,7 +37,7 @@ class LocalAlertController extends Controller
             'page' => ['sometimes', 'integer', 'min:1', 'max:100000'],
         ])->validate();
         $box = $data['box'] ?? 'all';
-        $feed = LocalAlerts::feed($user);
+        $feed = LocalAlerts::feed($user)->whereNotIn('i.reference', \App\Services\ExampleReview::hidden());
         $stats = (clone $feed)->selectRaw("COUNT(*) AS amount,
             SUM(CASE WHEN a.read_sequence < s.sequence_no THEN 1 ELSE 0 END) AS unread_count,
             SUM(CASE WHEN s.status = 'Closed' THEN 1 ELSE 0 END) AS closed_count")->first();
@@ -49,7 +49,7 @@ class LocalAlertController extends Controller
             ->when($box === 'closed', fn ($q) => $q->where('s.status', 'Closed'))
             ->orderByDesc('s.recorded_at')->orderByDesc('s.id')->forPage($page, self::SIZE)
             ->get(['a.verification_id', 'a.read_sequence', 'v.confirmed_severity', 'v.radius_m',
-                'd.name as district', 'c.name as category', 'i.reference', 'i.id as incident_id',
+                'd.name as district', \App\Services\ReportLabel::category(), 'i.reference', 'i.id as incident_id',
                 's.status', 's.recorded_at', 's.sequence_no']);
         // Omit internal notes, evidence, reporter details, the private pin and team history.
         $events = DB::table('status_events')->whereIn('incident_id', $rows->pluck('incident_id'))
@@ -79,7 +79,7 @@ class LocalAlertController extends Controller
             $unread = LocalAlerts::feed($user)->whereColumn('a.read_sequence', '<', 's.sequence_no');
             $data['unread'] = (clone $unread)->count();
             $data['latest'] = $data['unread'] ? $unread->orderByDesc('s.recorded_at')->orderByDesc('s.id')
-                ->first(['c.name as category', 'd.name as district', 's.status', 'v.confirmed_severity as severity']) : null;
+                ->first([\App\Services\ReportLabel::category(), 'd.name as district', 's.status', 'v.confirmed_severity as severity']) : null;
         }
         return response()->json($data, 200, self::HEADERS);
     }
@@ -132,6 +132,7 @@ class LocalAlertController extends Controller
         // A delayed click must never hide a newer update or decrease the read position.
         DB::table('local_alerts')->where('user_id', $user)->where('verification_id', $verification)
             ->where('read_sequence', '<', $seen)->update(['read_sequence' => $seen]);
+        \App\Services\LiveUpdates::after('alertRead', (int)$user);
         if ($request->expectsJson()) {
             return response()->json(['read' => true], 200, self::HEADERS);
         }

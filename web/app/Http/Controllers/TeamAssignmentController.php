@@ -78,6 +78,7 @@ class TeamAssignmentController extends Controller
                 $members = $this->dispatch->roster($team->id)->sharedLock()->pluck('user_id')->all();
                 $this->dispatch->checkResponders($members);
 
+                \App\Services\LiveUpdates::after('team', (int)$team->id, (int)$actor);
                 DB::table('assignments')->insert([
                     'referral_id'=>$route->id,'team_id'=>$team->id,'officer_id'=>$actor,
                     'team_version'=>$team->version,'assigned_at'=>now('UTC')->format('Y-m-d H:i:s.u'),
@@ -109,6 +110,7 @@ class TeamAssignmentController extends Controller
             if (!$this->dispatch->activeAssignments()->where('job.id',$job->id)->sharedLock()->first(['job.id'])) {
                 $this->dispatch->reject('This assignment was already released.');
             }
+            \App\Services\LiveUpdates::after('team', (int)$team->id, (int)$job->officer_id);
             DB::table('assignment_releases')->insert([
                 'assignment_id'=>$job->id,'released_by'=>$actor,'released_at'=>now('UTC')->format('Y-m-d H:i:s.u'),
             ]);
