@@ -45,7 +45,21 @@ if [ -d "$TMP_DIR/private" ]; then
   $COMPOSE exec -u root -T app chown -R www-data:www-data /var/www/html/storage/app/private
 fi
 
-echo "==> Ensuring any remaining schema tables exist & clearing caches..."
+echo "==> Syncing migration ledger & clearing caches..."
+$COMPOSE exec -u www-data -T app php -r '
+require "vendor/autoload.php";
+$app = require "bootstrap/app.php";
+$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+if (Illuminate\Support\Facades\Schema::hasTable("migrations")) {
+    $have = Illuminate\Support\Facades\DB::table("migrations")->pluck("migration")->all();
+    foreach (glob("database/migrations/*.php") as $f) {
+        $m = basename($f, ".php");
+        if (!in_array($m, $have, true)) {
+            Illuminate\Support\Facades\DB::table("migrations")->insert(["migration" => $m, "batch" => 1]);
+        }
+    }
+}
+'
 $COMPOSE exec -u www-data -T app php artisan migrate --force
 $COMPOSE exec -u www-data -T app php artisan cache:clear
 $COMPOSE exec -u www-data -T app php artisan config:cache

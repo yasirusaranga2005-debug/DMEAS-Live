@@ -44,7 +44,7 @@ $sqlPath = Join-Path $stage 'dmeas_db.sql'
 
 # Exclude ephemeral runtime & device-specific tables; keep all users, roles, incidents, resources, teams, etc.
 $ignoreTables = @(
-    'sessions', 'cache', 'cache_locks', 'jobs', 'failed_jobs', 'job_batches',
+    'migrations', 'sessions', 'cache', 'cache_locks', 'jobs', 'failed_jobs', 'job_batches',
     'password_reset_tokens', 'push_devices', 'push_deliveries'
 ) | ForEach-Object { "--ignore-table=$dbName.$_" }
 
