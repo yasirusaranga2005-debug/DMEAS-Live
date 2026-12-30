@@ -41,9 +41,10 @@ if grep -q '^APP_KEY=$' .env; then
   docker compose up -d app reverb queue scheduler
 fi
 
-echo "==> Running database migrations and seeders..."
+echo "==> Running database migrations and lookup seeders..."
 docker compose exec -u www-data -T app php artisan migrate --force
-docker compose exec -u www-data -T app php artisan db:seed --force
+docker compose exec -u www-data -T app php artisan db:seed --class=RoleSeeder --force
+docker compose exec -u www-data -T app php artisan db:seed --class=ReportingLookupSeeder --force
 
 echo "==> Ensuring Web Push VAPID keys exist (owned by www-data)..."
 docker compose exec -u www-data -T app php artisan dmeas:push-setup || true

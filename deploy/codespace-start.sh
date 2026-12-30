@@ -71,15 +71,18 @@ if grep -q '^APP_KEY=$' .env; then
   $COMPOSE up -d app reverb queue scheduler
 fi
 
-echo "==> Running migrations & seeders..."
+echo "==> Running migrations..."
 $COMPOSE exec -u www-data -T app php artisan migrate --force
-$COMPOSE exec -u www-data -T app php artisan db:seed --force
 
 # 4. If user uploaded local-data-bundle.tar.gz or dmeas_db.sql, import it automatically!
 if [ -f local-data-bundle.tar.gz ] || [ -f dmeas_db.sql ]; then
   echo "==> Found local database/media bundle! Importing..."
   chmod +x import-data.sh
   ./import-data.sh
+else
+  echo "==> Seeding roles, districts and disaster categories..."
+  $COMPOSE exec -u www-data -T app php artisan db:seed --class=RoleSeeder --force
+  $COMPOSE exec -u www-data -T app php artisan db:seed --class=ReportingLookupSeeder --force
 fi
 
 echo "==> Ensuring Web Push VAPID keys..."
