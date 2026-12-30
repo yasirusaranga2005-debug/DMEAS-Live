@@ -54,8 +54,12 @@ docker compose exec -u www-data -T app php artisan config:cache
 docker compose exec -u www-data -T app php artisan route:cache
 docker compose exec -u www-data -T app php artisan view:cache
 
-echo "==> Restarting queue worker, scheduler and Reverb..."
-docker compose restart app queue reverb scheduler
+echo "==> Restarting services sequentially..."
+docker compose up -d app
+docker compose restart app
+sleep 2
+docker compose up -d osrm nginx caddy queue reverb scheduler
+docker compose restart osrm queue reverb scheduler
 
 echo ""
 echo "DMEAS deployed! Open: https://$(grep '^APP_DOMAIN=' .env | cut -d= -f2-)"

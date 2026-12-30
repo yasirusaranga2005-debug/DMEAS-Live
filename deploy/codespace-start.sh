@@ -106,7 +106,13 @@ echo "==> Caching config, routes and views..."
 $COMPOSE exec -u www-data -T app php artisan config:cache
 $COMPOSE exec -u www-data -T app php artisan route:cache
 $COMPOSE exec -u www-data -T app php artisan view:cache
-$COMPOSE restart app osrm nginx queue reverb scheduler
+
+echo "==> Restarting services sequentially (app first so osrm shares its running network)..."
+$COMPOSE up -d app
+$COMPOSE restart app
+sleep 2
+$COMPOSE up -d osrm nginx queue reverb scheduler
+$COMPOSE restart osrm nginx queue reverb scheduler
 sleep 2
 
 echo "==> Checking container status and HTTP health (/up)..."
