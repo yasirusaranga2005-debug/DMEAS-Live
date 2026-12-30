@@ -72,6 +72,20 @@ if grep -q '^APP_KEY=$' .env; then
 fi
 
 echo "==> Running migrations..."
+$COMPOSE exec -u www-data -T app php -r '
+require "vendor/autoload.php";
+$app = require "bootstrap/app.php";
+$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+if (Illuminate\Support\Facades\Schema::hasTable("migrations") && Illuminate\Support\Facades\Schema::hasTable("cache") && Illuminate\Support\Facades\Schema::hasTable("assignment_tracking")) {
+    $have = Illuminate\Support\Facades\DB::table("migrations")->pluck("migration")->all();
+    foreach (glob("database/migrations/*.php") as $f) {
+        $m = basename($f, ".php");
+        if (!in_array($m, $have, true)) {
+            Illuminate\Support\Facades\DB::table("migrations")->insert(["migration" => $m, "batch" => 1]);
+        }
+    }
+}
+'
 $COMPOSE exec -u www-data -T app php artisan migrate --force
 
 # 4. If user uploaded local-data-bundle.tar.gz or dmeas_db.sql, import it automatically!
