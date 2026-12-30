@@ -1,15 +1,38 @@
 # syntax=docker/dockerfile:1
 
-# ---------- Stage 1: build frontend assets (Vite / Echo / Tailwind) ----------
-FROM node:22-alpine AS assets
+# ---------- Base PHP 8.4-FPM with required extensions ----------
+FROM php:8.4-fpm-bookworm AS php-base
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        ca-certificates \
+        libpng-dev libjpeg62-turbo-dev libwebp-dev libfreetype6-dev \
+        libicu-dev libzip-dev libgmp-dev libonig-dev libcurl4-openssl-dev \
+        unzip curl \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
+    && docker-php-ext-install -j"$(nproc)" \
+        pdo_mysql mbstring exif pcntl bcmath gd intl zip gmp opcache \
+    && rm -rf /var/lib/apt/lists/*
+
+# ---------- Stage 1: install PHP dependencies with exact PHP 8.4 extensions ----------
+FROM php-base AS vendor
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+WORKDIR /app
+COPY web/composer.json web/composer.lock ./
+RUN composer install --no-dev --no-interaction --prefer-dist --no-scripts --optimize-autoloader
+
+# ---------- Stage 2: build frontend assets (Vite 8 / Echo / Tailwind 4) ----------
+# Uses Debian glibc (node:22-bookworm-slim) and omits the Windows-generated package-lock.json
+# so npm resolves Linux native optional binaries (@rolldown/binding, @tailwindcss/oxide, lightningcss).
+FROM node:22-bookworm-slim AS assets
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
-COPY web/package.json web/package-lock.json ./
-RUN npm ci
+COPY web/package.json ./
+RUN npm install --ignore-scripts --no-audit --no-fund
+COPY --from=vendor /app/vendor ./vendor
 COPY web/resources ./resources
 COPY web/public ./public
 COPY web/vite.config.js ./
-# Vite bakes VITE_REVERB_* into resources/js/echo.js at build time.
-# Pass them via --build-arg or docker-compose build.args.
+RUN mkdir -p storage/framework/views
 ARG VITE_APP_NAME=DMEAS
 ARG VITE_REVERB_APP_KEY=""
 ARG VITE_REVERB_HOST=""
@@ -22,26 +45,8 @@ ENV VITE_APP_NAME=$VITE_APP_NAME \
     VITE_REVERB_SCHEME=$VITE_REVERB_SCHEME
 RUN npm run build
 
-# ---------- Stage 2: install PHP dependencies ----------
-FROM composer:2 AS vendor
-WORKDIR /app
-COPY web/composer.json web/composer.lock ./
-RUN composer install --no-dev --no-interaction --prefer-dist --no-scripts --optimize-autoloader
-
-# ---------- Stage 3: PHP 8.4-FPM runtime ----------
-FROM php:8.4-fpm-bookworm
-
-# System libraries required by PHP extensions (gd, intl, zip, gmp, mbstring, curl, mysql)
-RUN apt-get update && apt-get install -y --no-install-recommends \
-        ca-certificates \
-        libpng-dev libjpeg62-turbo-dev libwebp-dev libfreetype6-dev \
-        libicu-dev libzip-dev libgmp-dev libonig-dev libcurl4-openssl-dev \
-        unzip curl \
-    && rm -rf /var/lib/apt/lists/*
-
-RUN docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
-    && docker-php-ext-install -j"$(nproc)" \
-        pdo_mysql mbstring exif pcntl bcmath gd intl zip gmp opcache
+# ---------- Stage 3: final PHP 8.4-FPM runtime ----------
+FROM php-base
 
 COPY deploy/php.ini /usr/local/etc/php/conf.d/99-dmeas.ini
 
@@ -63,7 +68,6 @@ RUN mkdir -p \
     && chown -R www-data:www-data storage bootstrap/cache \
     && chmod -R ug+rwX storage bootstrap/cache
 
-# Re-run package discovery now that the full app source is present
 RUN php artisan package:discover --ansi || true
 
 EXPOSE 9000
