@@ -56,8 +56,8 @@ until [ "$(docker inspect -f '{{.State.Health.Status}}' "$($COMPOSE ps -q mysql)
   sleep 2
 done
 
-# 3. Refresh app_public volume so latest JS/CSS assets are always served
-$COMPOSE rm -sf nginx app >/dev/null 2>&1 || true
+# 3. Refresh app_public volume cleanly (include osrm because it shares app's network namespace)
+$COMPOSE rm -sf nginx osrm app >/dev/null 2>&1 || true
 docker volume rm -f deploy_app_public >/dev/null 2>&1 || true
 
 echo "==> Starting all services (app, osrm, nginx, reverb, queue, scheduler)..."
@@ -106,7 +106,15 @@ echo "==> Caching config, routes and views..."
 $COMPOSE exec -u www-data -T app php artisan config:cache
 $COMPOSE exec -u www-data -T app php artisan route:cache
 $COMPOSE exec -u www-data -T app php artisan view:cache
-$COMPOSE restart app queue reverb scheduler
+$COMPOSE restart app osrm nginx queue reverb scheduler
+sleep 2
+
+echo "==> Checking container status and HTTP health (/up)..."
+$COMPOSE ps
+if ! curl -fsSI http://127.0.0.1:8080/up | head -n 1; then
+  echo "WARNING: /up check failed. Recent nginx & app logs:"
+  $COMPOSE logs --tail=30 nginx app
+fi
 
 # Make port 8080 Public automatically if gh CLI allows it
 if command -v gh >/dev/null 2>&1 && [ -n "${CODESPACE_NAME:-}" ]; then
