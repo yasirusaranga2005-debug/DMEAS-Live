@@ -88,11 +88,13 @@ if (Illuminate\Support\Facades\Schema::hasTable("migrations") && Illuminate\Supp
 '
 $COMPOSE exec -u www-data -T app php artisan migrate --force
 
-# 4. If user uploaded local-data-bundle.tar.gz or dmeas_db.sql, import it automatically!
+# 4. If user uploaded local-data-bundle.tar.gz or dmeas_db.sql, import it once automatically!
 if [ -f local-data-bundle.tar.gz ] || [ -f dmeas_db.sql ]; then
   echo "==> Found local database/media bundle! Importing..."
   chmod +x import-data.sh
   ./import-data.sh
+  [ -f local-data-bundle.tar.gz ] && mv -f local-data-bundle.tar.gz local-data-bundle.imported.tar.gz
+  [ -f dmeas_db.sql ] && mv -f dmeas_db.sql dmeas_db.imported.sql
 else
   echo "==> Seeding roles, districts and disaster categories..."
   $COMPOSE exec -u www-data -T app php artisan db:seed --class=RoleSeeder --force

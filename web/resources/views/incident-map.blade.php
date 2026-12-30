@@ -78,5 +78,5 @@
         </div>
     </div>
 </div>
-<script src="{{ asset('dmeas-map.js').'?v=47' }}" defer></script>
+<script src="{{ asset('dmeas-map.js').'?v=48' }}" defer></script>
 @endsection

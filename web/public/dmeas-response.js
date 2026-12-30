@@ -67,7 +67,7 @@
             map.fitBounds(L.latLng(point).toBounds(2 * Number(radius)),{padding:[20,20],maxZoom:16});
             info.textContent = 'Red pin · Reported location. Blue circle · Officer-confirmed area.';
             const layer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
-                maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
+                maxZoom:19, referrerPolicy:'origin', attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
             });
             layer.on('tileerror',() => {
                 if (token === generation) info.textContent = 'Map tiles unavailable or incomplete. Refer to the coordinates above.';

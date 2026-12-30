@@ -198,7 +198,7 @@
             const row = visible.find(r => r.reference === selected);
             draw(picked ? row : null, true);
             tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                noWrap:true,maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
+                noWrap:true,maxZoom:19,referrerPolicy:'origin',attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
             }).on('tileerror', () => { el('tiles').hidden = false; }).addTo(map);
             el('invite').hidden = true;
             el('key').hidden = el('fit').hidden = false;

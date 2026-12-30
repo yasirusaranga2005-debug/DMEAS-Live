@@ -225,7 +225,7 @@
             box.hidden = false;
             map = L.map(box, {scrollWheelZoom: false}).setView(coordinates() || [7.7,80.7], coordinates() ? 15 : 7);
             L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                noWrap: true, maxZoom: 19,
+                noWrap: true, maxZoom: 19, referrerPolicy: 'origin',
                 attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
             }).on('tileerror', () => { info.textContent = 'Some tiles failed. Check your coordinates.'; }).addTo(map);
             map.on('click', e => select(e.latlng.lat, e.latlng.wrap().lng, false));

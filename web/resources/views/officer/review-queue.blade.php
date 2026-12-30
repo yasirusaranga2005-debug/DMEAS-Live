@@ -693,7 +693,7 @@
             const point = [Number(report.latitude), Number(report.longitude)];
             map = L.map(el('map'), { scrollWheelZoom: false }).setView(point, 15);
             const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                noWrap: true, maxZoom: 19,
+                noWrap: true, maxZoom: 19, referrerPolicy: 'origin',
                 attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
             });
             el('map-status').textContent = 'The red marker shows the reported location.';

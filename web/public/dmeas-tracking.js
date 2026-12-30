@@ -189,7 +189,7 @@
             el('open').textContent='Show diagram';
             paint(true);
             L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
-                noWrap:true,maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
+                noWrap:true,maxZoom:19,referrerPolicy:'origin',attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
             }).on('tileerror',()=>{if(streetMode) el('mapinfo').textContent='Tiles unavailable. Switch to the local diagram.';}).addTo(street);
         } catch {
             closeStreet();

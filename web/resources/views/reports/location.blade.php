@@ -215,7 +215,7 @@
             showCountry();
             message.hidden = true;
             const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                noWrap: true, maxZoom: 19,
+                noWrap: true, maxZoom: 19, referrerPolicy: 'origin',
                 attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
             });
             tiles.on('loading', () => { message.hidden = true; });
