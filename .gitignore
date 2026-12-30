@@ -30,7 +30,11 @@ Homestead.json
 .phpactor.json
 auth.json
 
-# Deployment secrets and generated OSRM map data
+# Deployment secrets, local DB/media bundles, and generated OSRM map data
 deploy/.env
 deploy/osrm-data/
+deploy/*.sql
+deploy/*.sql.gz
+deploy/*.tar.gz
+deploy/local-data-bundle*
 
