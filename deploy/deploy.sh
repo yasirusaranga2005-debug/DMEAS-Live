@@ -58,8 +58,9 @@ echo "==> Restarting services sequentially..."
 docker compose up -d app
 docker compose restart app
 sleep 2
-docker compose up -d osrm nginx caddy queue reverb scheduler
-docker compose restart osrm queue reverb scheduler
+docker compose up -d --force-recreate osrm
+docker compose up -d nginx caddy queue reverb scheduler
+docker compose restart queue reverb scheduler
 
 echo ""
 echo "DMEAS deployed! Open: https://$(grep '^APP_DOMAIN=' .env | cut -d= -f2-)"

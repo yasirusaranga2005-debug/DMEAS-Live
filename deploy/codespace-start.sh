@@ -109,19 +109,26 @@ $COMPOSE exec -u www-data -T app php artisan config:cache
 $COMPOSE exec -u www-data -T app php artisan route:cache
 $COMPOSE exec -u www-data -T app php artisan view:cache
 
-echo "==> Restarting services sequentially (app first so osrm shares its running network)..."
+echo "==> Restarting services sequentially (recreate osrm so it joins app's new network namespace)..."
 $COMPOSE up -d app
 $COMPOSE restart app
 sleep 2
-$COMPOSE up -d osrm nginx queue reverb scheduler
-$COMPOSE restart osrm nginx queue reverb scheduler
-sleep 2
+$COMPOSE up -d --force-recreate osrm
+$COMPOSE up -d nginx queue reverb scheduler
+$COMPOSE restart nginx queue reverb scheduler
+sleep 3
 
-echo "==> Checking container status and HTTP health (/up)..."
+echo "==> Checking container status, HTTP health (/up) and OSRM router (127.0.0.1:15000)..."
 $COMPOSE ps
 if ! curl -fsSI http://127.0.0.1:8080/up | head -n 1; then
   echo "WARNING: /up check failed. Recent nginx & app logs:"
   $COMPOSE logs --tail=30 nginx app
+fi
+if ! $COMPOSE exec -T app curl -fsS "http://127.0.0.1:15000/route/v1/driving/80.547040,5.947780;80.549660,5.947910?overview=false" >/dev/null; then
+  echo "WARNING: OSRM check on 127.0.0.1:15000 failed. Recent osrm logs:"
+  $COMPOSE logs --tail=30 osrm
+else
+  echo "OSRM road service (127.0.0.1:15000): OK"
 fi
 
 # Make port 8080 Public automatically if gh CLI allows it
